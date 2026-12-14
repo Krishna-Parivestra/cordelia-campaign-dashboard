@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f7f7ff" />
+  <title>Cordelia Campaign Dashboard</title>
+  <style>
+    :root {
+      --ink: #171b53;
+      --muted: #73789f;
+      --line: #e7e8fb;
+      --line-strong: #d9dcfb;
+      --panel: rgba(255,255,255,.88);
+      --panel-soft: #f8f8ff;
+      --purple: #6655f5;
+      --purple-2: #8d7cff;
+      --blue: #6396ff;
+      --green: #14a47a;
+      --red: #e45c74;
+      --shadow: 0 12px 34px rgba(55, 55, 137, .07);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 78% -15%, rgba(174,177,255,.30), transparent 34rem),
+        radial-gradient(ellipse at 0% 100%, rgba(193,190,255,.22), transparent 30rem),
+        #f7f7ff;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: -.018em;
+    }
+
+    button, select { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 5;
+      width: 94px; padding: 28px 12px;
+      display: flex; flex-direction: column; align-items: center; gap: 34px;
+      border-right: 1px solid rgba(218,220,250,.8);
+      background: rgba(250,250,255,.78); backdrop-filter: blur(18px);
+    }
+    .brand {
+      width: 44px; height: 44px; display: grid; place-items: center;
+      color: white; background: linear-gradient(145deg, #7869ff, #5344e8);
+      border-radius: 15px 15px 15px 5px; font-size: 27px; font-weight: 800;
+      box-shadow: 0 9px 18px rgba(102,85,245,.25);
+    }
+    .side-nav { display: flex; flex-direction: column; gap: 23px; width: 100%; }
+    .nav-item {
+      width: 100%; display: flex; flex-direction: column; align-items: center; gap: 7px;
+      padding: 8px 3px; text-decoration: none; color: #8388b1; font-size: 10px; font-weight: 650;
+      border-radius: 14px; transition: .2s ease;
+    }
+    .nav-item:hover, .nav-item.active { color: var(--purple); }
+    .nav-icon {
+      width: 37px; height: 37px; display: grid; place-items: center;
+      border-radius: 12px; background: transparent; transition: .2s ease;
+    }
+    .nav-item.active .nav-icon { color: white; background: linear-gradient(145deg, #796cff, #5948f0); box-shadow: 0 7px 16px rgba(102,85,245,.22); }
+    .nav-icon svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+    main { max-width: 1540px; margin-left: 94px; padding: 44px clamp(22px, 4vw, 62px) 56px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-bottom: 26px; }
+    .eyebrow { margin: 0 0 7px; color: #8b8eb3; text-transform: uppercase; font-size: 10px; letter-spacing: .16em; font-weight: 750; }
+    h1 { margin: 0; font-size: clamp(25px, 3vw, 34px); line-height: 1.12; letter-spacing: -.055em; font-weight: 780; }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .control {
+      min-height: 42px; display: inline-flex; align-items: center; gap: 9px;
+      border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(255,255,255,.72);
+      color: var(--ink); padding: 0 15px; font-size: 12px; font-weight: 650;
+      box-shadow: 0 4px 12px rgba(73,72,151,.035); outline: none;
+    }
+    .control:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid rgba(102,85,245,.25); outline-offset: 2px; }
+    .control svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    select.control { appearance: none; padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2373789f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 13px center; }
+    .filterbar { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-bottom: 22px; }
+    .filter-label { color: #9295b6; font-size: 11px; font-weight: 700; margin-right: 2px; }
+    .filterbar .control { min-height: 38px; font-size: 11px; }
+    .filter-spacer { flex: 1; }
+    .export-btn { border: 0; color: white; background: linear-gradient(135deg, #7566ff, #5b4be9); box-shadow: 0 7px 16px rgba(102,85,245,.2); }
+    .export-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(102,85,245,.25); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 13px; margin-bottom: 20px; }
+    .kpi-card {
+      min-height: 112px; padding: 20px 21px; display: flex; align-items: center; gap: 14px;
+      background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
+    }
+    .kpi-icon { width: 46px; height: 46px; flex: 0 0 46px; display: grid; place-items: center; border-radius: 50%; }
+    .kpi-icon svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .violet { color: #6455f5; background: #eeecff; }
+    .mint { color: #14a887; background: #e0faf3; }
+    .amber { color: #e99329; background: #fff0dc; }
+    .sky { color: #3889ec; background: #e4f0ff; }
+    .rose { color: #e45e78; background: #ffe9ee; }
+    .kpi-copy { min-width: 0; }
+    .kpi-label { color: #73789f; font-size: 11px; font-weight: 620; margin-bottom: 5px; }
+    .kpi-bottom { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+    .kpi-value { font-size: clamp(20px, 2vw, 25px); font-weight: 800; letter-spacing: -.045em; white-space: nowrap; }
+    .delta { font-size: 10px; font-weight: 750; white-space: nowrap; }
+    .up { color: var(--green); } .down { color: var(--red); }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+    .panel-head { padding: 20px 22px 15px; border-bottom: 1px solid #eff0fc; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .section-mark { display: flex; align-items: center; gap: 9px; color: var(--purple); text-transform: uppercase; letter-spacing: .13em; font-size: 9px; font-weight: 800; margin-bottom: 7px; }
+    .section-mark::before { content: ""; display: block; width: 4px; height: 17px; border-radius: 9px; background: linear-gradient(#897cff,#5c4cf2); }
+    .panel h2 { margin: 0; font-size: 19px; line-height: 1.2; letter-spacing: -.04em; }
+    .info-dot { flex: 0 0 22px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; color: #6356ed; background: #f0efff; font-size: 12px; font-weight: 800; }
+    .panel-body { padding: 18px 22px 20px; }
+    .subheading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; font-size: 12px; font-weight: 750; }
+    .subtle { color: #898db0; font-size: 10px; font-weight: 600; }
+    .progress-row { display: flex; align-items: center; gap: 11px; margin-bottom: 22px; }
+    .progress { height: 10px; flex: 1; overflow: hidden; border-radius: 20px; background: #eeedff; }
+    .progress > span { display: block; width: 72%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #6454f5, #8b7bff); transition: width .3s ease; }
+    .progress-value { min-width: 30px; font-size: 11px; font-weight: 800; }
+    .source-row { display: grid; grid-template-columns: 145px 1fr; align-items: center; gap: 18px; margin-bottom: 16px; }
+    .donut {
+      width: 126px; height: 126px; margin: 0 auto; border-radius: 50%; position: relative;
+      background: conic-gradient(#7767f7 0 50%, #6397fa 50% 85%, #b5aaff 85% 100%);
+    }
+    .donut::after { content: ""; position: absolute; inset: 28px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px #f0efff; }
+    .legend { display: grid; gap: 12px; }
+    .legend-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px; color: #555b88; }
+    .legend-name { display: flex; align-items: center; gap: 9px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+    .legend-item strong { color: var(--ink); font-size: 11px; }
+    .detail-link { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid #e7e4ff; border-radius: 13px; padding: 12px 14px; color: #39318e; background: linear-gradient(100deg, #f0efff, #f8f7ff); font-size: 11px; font-weight: 720; text-align: left; transition: .2s ease; }
+    .detail-link:hover { border-color: #c9c3ff; background: #eeecff; }
+    .detail-left { display: flex; align-items: center; gap: 10px; }
+    .detail-icon { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; color: #6555f4; background: white; }
+    .detail-icon svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+    .chevron { font-size: 20px; line-height: 1; color: #6555f4; }
+
+    .chart-wrap { height: 175px; margin: 2px 0 6px; position: relative; }
+    .chart-wrap svg { width: 100%; height: 100%; overflow: visible; }
+    .chart-grid { stroke: #eeeefe; stroke-width: 1; }
+    .chart-area { fill: url(#areaFill); }
+    .chart-line { fill: none; stroke: #6959f5; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+    .chart-point { fill: #fff; stroke: #6959f5; stroke-width: 2.5; }
+    .chart-days { display: flex; justify-content: space-between; color: #8b8fb3; font-size: 10px; padding: 0 6px; margin-bottom: 17px; }
+    .chart-tooltip { position: absolute; top: 0; left: 73%; transform: translateX(-50%); border: 1px solid #e7e4ff; background: white; border-radius: 10px; padding: 7px 10px; font-size: 11px; font-weight: 800; box-shadow: 0 6px 15px rgba(50,45,130,.09); }
+
+    .geo-panel { margin-bottom: 16px; }
+    .geo-panel .panel-head { border-bottom: 0; padding-bottom: 10px; }
+    .geo-content { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0 18px 18px; }
+    .map-box, .region-list { min-height: 286px; border: 1px solid #e9e9fc; border-radius: 16px; background: linear-gradient(145deg, #fbfbff, #f4f3ff); }
+    .map-box { position: relative; display: grid; place-items: center; overflow: hidden; }
+    .map-box::before { content: ""; position: absolute; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(136,120,255,.12), transparent 68%); }
+    .india-map { width: min(96%, 360px); height: 278px; position: relative; z-index: 1; overflow: visible; }
+    .india-outline { fill: #e8e5ff; stroke: #aaa2ef; stroke-width: 2.2; stroke-linejoin: round; }
+    .map-place-label { fill: #5e53d5; font-size: 10px; font-weight: 800; letter-spacing: .03em; text-anchor: middle; paint-order: stroke; stroke: #fbfaff; stroke-width: 3px; stroke-linejoin: round; }
+    .map-caption { position: absolute; left: 14px; bottom: 12px; color: #8b8eb1; font-size: 9px; }
+    .map-legend { position: absolute; right: 14px; bottom: 13px; display: grid; gap: 5px; color: #656a93; font-size: 9px; }
+    .map-legend span { display: flex; gap: 6px; align-items: center; }
+    .map-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .region-list { padding: 15px 16px; background: rgba(255,255,255,.68); }
+    .region-list h3 { margin: 0 0 12px; font-size: 12px; }
+    .region-list table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    .region-list th { text-align: left; color: #8589ad; font-weight: 650; padding: 9px 8px; background: #f5f5ff; }
+    .region-list th:last-child, .region-list td:last-child { text-align: right; }
+    .region-list td { padding: 11px 8px; border-bottom: 1px solid #eff0fc; font-weight: 650; }
+    .region-list tr:last-child td { border-bottom: 0; }
+    .demand { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+    .mini-bar { width: 48px; height: 5px; border-radius: 6px; background: #eeedff; overflow: hidden; }
+    .mini-bar span { display: block; height: 100%; background: #7868f6; border-radius: inherit; }
+
+    .table-panel { margin-bottom: 20px; }
+    .table-panel .panel-head { align-items: center; padding: 17px 20px; }
+    .table-title { display: flex; align-items: center; gap: 10px; }
+    .table-title .detail-icon { width: 30px; height: 30px; background: #f0efff; }
+    .table-title h2 { font-size: 16px; }
+    .table-wrap { overflow-x: auto; padding: 0 18px 18px; }
+    table.performance { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 630px; font-size: 10px; }
+    .performance th { color: #777ca3; background: #f2f2ff; font-size: 10px; font-weight: 750; text-align: left; padding: 13px 15px; white-space: nowrap; }
+    .performance th:first-child { border-radius: 10px 0 0 10px; }
+    .performance th:last-child { border-radius: 0 10px 10px 0; }
+    .performance td { padding: 13px 15px; border-bottom: 1px solid #eff0fc; color: #505681; font-weight: 620; white-space: nowrap; }
+    .performance td:first-child { color: var(--ink); font-weight: 760; }
+    .performance tr:last-child td { border-bottom: 0; }
+    .performance tbody tr:hover { background: #fafaff; }
+    .table-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 21px 16px; color: #999cba; font-size: 9px; }
+    .demo-note { display: inline-flex; align-items: center; gap: 6px; }
+    .demo-note::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #b5adff; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 10; padding: 12px 16px; border-radius: 12px; color: white; background: #28245f; box-shadow: 0 12px 28px rgba(28,24,82,.22); font-size: 12px; opacity: 0; transform: translateY(12px); pointer-events: none; transition: .25s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 900px) {
+      main { padding: 32px 22px 44px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .two-col { grid-template-columns: 1fr; }
+      .geo-content { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 620px) {
+      .sidebar { width: 62px; padding: 17px 7px; gap: 25px; }
+      .brand { width: 37px; height: 37px; font-size: 22px; border-radius: 12px 12px 12px 4px; }
+      .nav-item { font-size: 8px; gap: 4px; }
+      .nav-icon { width: 33px; height: 33px; }
+      .nav-icon svg { width: 17px; height: 17px; }
+      main { margin-left: 62px; padding: 25px 13px 34px; }
+      .topbar { align-items: flex-start; flex-direction: column; margin-bottom: 19px; }
+      .header-right { width: 100%; }
+      .header-right .control { flex: 1; justify-content: center; }
+      h1 { font-size: 25px; }
+      .filterbar { gap: 7px; }
+      .filter-label { width: 100%; }
+      .filter-spacer { display: none; }
+      .filterbar .control { flex: 1 1 calc(50% - 7px); justify-content: center; padding-left: 10px; padding-right: 28px; }
+      .filterbar .export-btn { flex: 1 1 calc(50% - 7px); }
+      .kpi-grid { gap: 9px; }
+      .kpi-card { min-height: 98px; padding: 14px 11px; gap: 9px; border-radius: 15px; }
+      .kpi-icon { width: 35px; height: 35px; flex-basis: 35px; }
+      .kpi-icon svg { width: 17px; height: 17px; }
+      .kpi-label { font-size: 9px; }
+      .kpi-value { font-size: 18px; }
+      .delta { font-size: 9px; }
+      .panel-head { padding: 17px 16px 13px; }
+      .panel h2 { font-size: 17px; }
+      .panel-body { padding: 16px; }
+      .source-row { grid-template-columns: 112px 1fr; gap: 10px; }
+      .donut { width: 105px; height: 105px; }
+      .donut::after { inset: 24px; }
+      .geo-content { grid-template-columns: 1fr; padding: 0 12px 13px; }
+      .map-box, .region-list { min-height: 205px; }
+      .table-panel .panel-head { padding: 14px; }
+      .table-wrap { padding: 0 10px 12px; }
+      .table-foot { padding: 0 14px 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand" aria-label="Parivestra">P</div>
+      <nav class="side-nav">
+        <a class="nav-item active" href="#overview" aria-current="page">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg></span>Overview
+        </a>
+        <a class="nav-item" href="#insights">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 19V9m8 10V4m8 15v-7"/><path d="M2 19h20"/></svg></span>Reports
+        </a>
+        <a class="nav-item" href="#campaigns">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 11v2a2 2 0 0 0 2 2h2l10 5V4L7 9H5a2 2 0 0 0-2 2Z"/><path d="m7 15 2 5m10-14a5 5 0 0 1 0 8"/></svg></span>Campaigns
+        </a>
+        <a class="nav-item" href="#settings">
+          <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></span>Settings
+        </a>
+      </nav>
+    </aside>
+
+    <main id="overview">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Campaign intelligence · Cordelia Cruises</p>
+          <h1>Cordelia Campaign Dashboard</h1>
+        </div>
+        <div class="header-right">
+          <select class="control" id="dateRange" aria-label="Date range">
+            <option value="30">◷ &nbsp; Last 30 Days</option>
+            <option value="7">◷ &nbsp; Last 7 Days</option>
+            <option value="90">◷ &nbsp; Last 90 Days</option>
+          </select>
+        </div>
+      </header>
+
+      <section class="filterbar" aria-label="Dashboard filters">
+        <span class="filter-label">VIEW BY</span>
+        <select class="control" id="inventoryFilter" aria-label="Inventory filter">
+          <option value="all">All Inventory</option>
+          <option value="direct">Direct</option>
+          <option value="media">Media</option>
+          <option value="affiliate">Affiliate</option>
+        </select>
+        <select class="control" id="regionFilter" aria-label="Region filter">
+          <option value="all">All Regions</option>
+          <option value="north">North India</option>
+          <option value="west">West India</option>
+          <option value="south">South India</option>
+          <option value="east">East India</option>
+        </select>
+        <span class="filter-spacer"></span>
+        <button class="control export-btn" id="exportBtn" type="button">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>
+          Export report
+        </button>
+      </section>
+
+      <section class="kpi-grid" aria-label="Campaign key performance indicators">
+        <article class="kpi-card"><div class="kpi-icon violet"><svg viewBox="0 0 24 24"><path d="M4 18V5h16v11H9l-5 4Z"/><path d="m8 12 3-3 2 2 4-4m-3 0h3v3"/></svg></div><div class="kpi-copy"><div class="kpi-label">Approved Budget</div><div class="kpi-bottom"><strong class="kpi-value" id="budgetValue">₹ 24.5L</strong><span class="delta up">↑ 12%</span></div></div></article>
+        <article class="kpi-card"><div class="kpi-icon mint"><svg viewBox="0 0 24 24"><path d="m21 3-7.5 18-3.8-7.7L2 9.5 21 3Z"/><path d="M9.7 13.3 15 8"/></svg></div><div class="kpi-copy"><div class="kpi-label">Actual Spend</div><div class="kpi-bottom"><strong class="kpi-value" id="spendValue">₹ 22.8L</strong><span class="delta up">↑ 8%</span></div></div></article>
+        <article class="kpi-card"><div class="kpi-icon amber"><svg viewBox="0 0 24 24"><path d="M3 17 9 11l4 3 8-9"/><path d="M15 5h6v6"/></svg></div><div class="kpi-copy"><div class="kpi-label">Effective CPM</div><div class="kpi-bottom"><strong class="kpi-value" id="cpmValue">₹ 78.2</strong><span class="delta down">↓ 3%</span></div></div></article>
+        <article class="kpi-card"><div class="kpi-icon sky"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="m18 6 2-2"/></svg></div><div class="kpi-copy"><div class="kpi-label">Delivered Impressions</div><div class="kpi-bottom"><strong class="kpi-value" id="impressionsValue">185M</strong><span class="delta up">↑ 14%</span></div></div></article>
+        <article class="kpi-card"><div class="kpi-icon rose"><svg viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="8" r="3.5"/><path d="M17 11a3 3 0 1 0 0-6m3 15v-1.5a3.5 3.5 0 0 0-2.5-3.35"/></svg></div><div class="kpi-copy"><div class="kpi-label">Total Enquiries</div><div class="kpi-bottom"><strong class="kpi-value" id="enquiriesValue">427K</strong><span class="delta up">↑ 11%</span></div></div></article>
+        <article class="kpi-card"><div class="kpi-icon violet"><svg viewBox="0 0 24 24"><path d="M4 19V9h4v10H4Zm6 0V4h4v15h-4Zm6 0v-7h4v7h-4Z"/></svg></div><div class="kpi-copy"><div class="kpi-label">Cost per Lead</div><div class="kpi-bottom"><strong class="kpi-value" id="cplValue">₹ 54.3</strong><span class="delta down">↓ 6%</span></div></div></article>
+      </section>
+
+      <section class="two-col" id="insights">
+        <article class="panel" id="campaigns">
+          <div class="panel-head"><div><div class="section-mark">Section 01 · Demand</div><h2>Inventory-wise Demand<br/>and Lead Quality</h2></div><span class="info-dot" title="Illustrative inventory split">i</span></div>
+          <div class="panel-body">
+            <div class="subheading"><span>Inventory Utilization</span><span class="subtle" id="utilizationLabel">Capacity used</span></div>
+            <div class="progress-row"><div class="progress"><span id="utilizationBar"></span></div><strong class="progress-value" id="utilizationValue">72%</strong></div>
+            <div class="subheading"><span>Enquiries by Source</span><span class="subtle">Share of total</span></div>
+            <div class="source-row">
+              <div class="donut" id="sourceDonut" aria-label="Direct 50 percent, Media 35 percent, Affiliate 15 percent"></div>
+              <div class="legend" id="sourceLegend">
+                <div class="legend-item"><span class="legend-name"><i class="legend-dot" style="background:#7767f7"></i>Direct</span><strong>50%</strong></div>
+                <div class="legend-item"><span class="legend-name"><i class="legend-dot" style="background:#6397fa"></i>Media</span><strong>35%</strong></div>
+                <div class="legend-item"><span class="legend-name"><i class="legend-dot" style="background:#b5aaff"></i>Affiliate</span><strong>15%</strong></div>
+              </div>
+            </div>
+            <button class="detail-link" type="button" data-toast="Inventory performance details are ready to connect to your data source."><span class="detail-left"><span class="detail-icon"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-3.5 10.9c.9.7 1.5 1.5 1.5 2.1h4c0-.6.6-1.4 1.5-2.1A6 6 0 0 0 12 3Z"/><path d="M9.5 19h5m-4.5 2h4"/></svg></span>Inventory Performance Table</span><span class="chevron">›</span></button>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head"><div><div class="section-mark">Section 02 · Media</div><h2>CPM and Media Delivery<br/>Intelligence</h2></div><span class="info-dot" title="Illustrative daily delivery trend">i</span></div>
+          <div class="panel-body">
+            <div class="subheading"><span>Campaign Performance</span><span class="subtle">Daily effective CPM</span></div>
+            <div class="chart-wrap">
+              <div class="chart-tooltip" id="chartTooltip">₹ 92.4</div>
+              <svg viewBox="0 0 440 190" role="img" aria-label="Illustrative line chart showing daily effective CPM">
+                <defs><linearGradient id="areaFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#7969f7" stop-opacity=".22"/><stop offset="100%" stop-color="#7969f7" stop-opacity="0"/></linearGradient></defs>
+                <path class="chart-grid" d="M8 35H432 M8 80H432 M8 125H432 M8 170H432"/>
+                <path class="chart-area" id="chartArea" d="M8 126 C48 123 57 101 96 101 S145 72 168 75 S216 91 240 82 S290 35 310 42 S365 67 432 65 L432 170 L8 170Z"/>
+                <path class="chart-line" id="chartLine" d="M8 126 C48 123 57 101 96 101 S145 72 168 75 S216 91 240 82 S290 35 310 42 S365 67 432 65"/>
+                <g id="chartPoints"><circle class="chart-point" cx="8" cy="126" r="5"/><circle class="chart-point" cx="96" cy="101" r="5"/><circle class="chart-point" cx="168" cy="75" r="5"/><circle class="chart-point" cx="240" cy="82" r="5"/><circle class="chart-point" cx="310" cy="42" r="5"/><circle class="chart-point" cx="432" cy="65" r="5"/></g>
+              </svg>
+            </div>
+            <div class="chart-days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+            <button class="detail-link" type="button" data-toast="Media delivery table is ready to connect to your data source."><span class="detail-left"><span class="detail-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h3m-3 3h8m-2-3h2"/></svg></span>Inventory-wise Media Delivery Table</span><span class="chevron">›</span></button>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel geo-panel">
+        <div class="panel-head"><div><div class="section-mark">Section 03 · Geography</div><h2>Geographic Demand</h2></div><span class="info-dot" title="Illustrative regional distribution">i</span></div>
+        <div class="geo-content">
+          <div class="map-box">
+            <svg class="india-map" viewBox="0 0 430 450" role="img" aria-label="India map showing illustrative demand hotspots in Maharashtra, Delhi, Karnataka and Tamil Nadu">
+              <defs>
+                <linearGradient id="indiaFill" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#e5e1ff"/>
+                  <stop offset="1" stop-color="#f4f2ff"/>
+                </linearGradient>
+                <filter id="pinGlow" x="-100%" y="-100%" width="300%" height="300%">
+                  <feGaussianBlur stdDeviation="5"/>
+                </filter>
+              </defs>
+              <path class="india-outline" d="M380.1,143.4 L381.0,148.7 L376.8,151.2 L377.8,159.8 L369.3,157.3 L354.1,166.9 L354.4,174.8 L347.9,186.5 L347.3,193.3 L342.1,204.7 L332.8,201.6 L332.4,215.9 L329.7,220.7 L331.0,226.6 L325.1,229.9 L318.9,207.8 L315.7,207.9 L313.7,216.8 L307.3,209.6 L310.9,201.6 L316.2,200.8 L321.6,189.1 L314.8,186.7 L303.9,186.9 L292.7,185.0 L291.6,175.3 L286.0,174.6 L276.6,168.6 L272.5,178.1 L281.0,185.4 L273.6,190.6 L271.0,195.7 L278.3,199.4 L276.3,207.8 L280.3,218.2 L282.2,229.7 L280.5,234.8 L272.5,234.6 L257.9,237.5 L258.6,247.9 L252.3,256.1 L235.3,265.5 L222.1,281.9 L213.2,290.6 L201.5,299.7 L201.5,306.1 L184.9,314.5 L179.4,315.3 L175.9,325.9 L179.0,355.5 L174.0,368.7 L173.9,392.3 L167.8,393.0 L162.4,403.6 L166.0,408.1 L155.3,412.1 L151.3,421.5 L146.6,425.5 L135.4,412.6 L125.4,379.1 L115.0,359.1 L110.0,333.1 L99.3,314.0 L90.9,269.3 L90.9,252.4 L88.6,239.4 L71.5,247.7 L63.2,246.1 L47.7,229.2 L53.4,224.2 L49.9,218.7 L36.1,206.9 L43.9,197.7 L69.9,197.7 L67.6,185.8 L60.9,178.7 L59.6,168.0 L51.9,161.8 L64.9,147.2 L78.6,148.3 L90.9,133.7 L98.3,119.6 L109.8,105.6 L109.6,95.7 L119.7,87.7 L110.1,80.8 L101.8,59.2 L107.6,53.2 L125.5,56.6 L138.7,54.6 L150.1,42.9 L162.8,59.2 L161.6,70.5 L166.3,77.6 L165.9,84.7 L157.4,82.9 L160.7,98.2 L172.3,107.0 L188.7,116.7 L181.2,123.0 L176.6,136.0 L214.6,155.9 L230.8,157.7 L237.6,164.8 L260.9,169.3 L270.7,169.1 L272.1,163.6 L270.5,154.8 L271.4,148.8 L278.6,145.8 L279.9,159.6 L290.6,164.9 L298.0,162.7 L317.6,163.2 L318.4,154.7 L313.6,150.2 L323.1,148.5 L333.9,138.1 L347.5,129.3 L357.4,132.7 L365.8,126.9 L371.3,135.5 L367.3,141.3 L380.1,143.4 Z" fill="url(#indiaFill)"/>
+              <!-- Demand markers are positioned geographically; marker size reflects illustrative demand share. -->
+              <g aria-label="Maharashtra, 28 percent demand share">
+                <circle cx="122.5" cy="265.2" r="19" fill="#7565f4" opacity=".12" filter="url(#pinGlow)"/>
+                <circle cx="122.5" cy="265.2" r="10.5" fill="#6655f5" stroke="#fff" stroke-width="3"/>
+                <circle cx="122.5" cy="265.2" r="3" fill="#fff"/>
+                <text x="122.5" y="244" class="map-place-label" fill="#5e53d5" stroke="#fbfaff" stroke-width="3" paint-order="stroke">MH</text>
+              </g>
+              <g aria-label="Delhi, 22 percent demand share">
+                <circle cx="141.6" cy="137.9" r="17" fill="#7565f4" opacity=".13" filter="url(#pinGlow)"/>
+                <circle cx="141.6" cy="137.9" r="9" fill="#7666f6" stroke="#fff" stroke-width="3"/>
+                <circle cx="141.6" cy="137.9" r="2.7" fill="#fff"/>
+                <text x="141.6" y="119" class="map-place-label" fill="#5e53d5" stroke="#fbfaff" stroke-width="3" paint-order="stroke">DEL</text>
+              </g>
+              <g aria-label="Karnataka, 16 percent demand share">
+                <circle cx="125.9" cy="323" r="15" fill="#7565f4" opacity=".12" filter="url(#pinGlow)"/>
+                <circle cx="125.9" cy="323" r="8" fill="#9588f8" stroke="#fff" stroke-width="3"/>
+                <circle cx="125.9" cy="323" r="2.5" fill="#fff"/>
+                <text x="125.9" y="305" class="map-place-label" fill="#5e53d5" stroke="#fbfaff" stroke-width="3" paint-order="stroke">KA</text>
+              </g>
+              <g aria-label="Tamil Nadu, 14 percent demand share">
+                <circle cx="159" cy="381" r="14" fill="#7565f4" opacity=".12" filter="url(#pinGlow)"/>
+                <circle cx="159" cy="381" r="7.5" fill="#a69af9" stroke="#fff" stroke-width="3"/>
+                <circle cx="159" cy="381" r="2.3" fill="#fff"/>
+                <text x="159" y="363" class="map-place-label" fill="#5e53d5" stroke="#fbfaff" stroke-width="3" paint-order="stroke">TN</text>
+              </g>
+              <!-- Island groups are shown as subtle geographic cues. -->
+              <g fill="#b9b1fa" stroke="#fff" stroke-width="1.3">
+                <circle cx="87" cy="391" r="2.8"/><circle cx="91" cy="403" r="2.1"/>
+                <circle cx="327" cy="371" r="2.7"/><circle cx="330" cy="383" r="2.2"/><circle cx="333" cy="396" r="1.8"/>
+              </g>
+            </svg>
+            <span class="map-caption">Demand hotspots · illustrative</span>
+            <div class="map-legend"><span><i style="background:#6c5cf2"></i>High</span><span><i style="background:#9285f7"></i>Medium</span><span><i style="background:#e8e5ff"></i>Other states</span></div>
+          </div>
+          <div class="region-list">
+            <h3>Top Regions by Enquiries</h3>
+            <table><thead><tr><th>Region</th><th>Demand share</th></tr></thead><tbody id="topRegionsBody">
+              <tr><td>Maharashtra</td><td><span class="demand"><span class="mini-bar"><span style="width:100%"></span></span>28%</span></td></tr>
+              <tr><td>Delhi</td><td><span class="demand"><span class="mini-bar"><span style="width:79%"></span></span>22%</span></td></tr>
+              <tr><td>Karnataka</td><td><span class="demand"><span class="mini-bar"><span style="width:57%"></span></span>16%</span></td></tr>
+              <tr><td>Tamil Nadu</td><td><span class="demand"><span class="mini-bar"><span style="width:50%"></span></span>14%</span></td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel table-panel">
+        <div class="panel-head">
+          <div class="table-title"><span class="detail-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h3m-3 3h3m3-3h2m-2 3h2"/></svg></span><h2>Region-wise Performance Table</h2></div>
+          <select class="control" id="tableRegionFilter" aria-label="Table region filter"><option value="all">All Regions</option><option value="north">North India</option><option value="west">West India</option><option value="south">South India</option><option value="east">East India</option></select>
+        </div>
+        <div class="table-wrap">
+          <table class="performance"><thead><tr><th>Region</th><th>Spend</th><th>Impressions</th><th>Enquiries</th><th>CPL</th><th>CPM</th></tr></thead><tbody id="performanceBody">
+            <tr data-region="north"><td>North India</td><td>₹ 4.8L</td><td>42M</td><td>85K</td><td>₹ 52.1</td><td>₹ 76.3</td></tr>
+            <tr data-region="west"><td>West India</td><td>₹ 5.1L</td><td>47M</td><td>92K</td><td>₹ 55.7</td><td>₹ 79.8</td></tr>
+            <tr data-region="south"><td>South India</td><td>₹ 4.2L</td><td>38M</td><td>78K</td><td>₹ 53.0</td><td>₹ 77.2</td></tr>
+            <tr data-region="east"><td>East India</td><td>₹ 3.7L</td><td>34M</td><td>66K</td><td>₹ 56.4</td><td>₹ 80.1</td></tr>
+          </tbody></table>
+        </div>
+        <div class="table-foot"><span class="demo-note">Illustrative sample data · Connect to live campaign reporting before use</span><span id="rowCount">4 regions</span></div>
+      </section>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <script>
+    // Demo values are illustrative. Replace this object with API-backed data when integrating.
+    const base = {
+      budget: 24.5, spend: 22.8, cpm: 78.2, impressions: 185, enquiries: 427, cpl: 54.3,
+      utilization: 72, source: [50, 35, 15],
+      rows: [
+        { region: 'north', name: 'North India', spend: 4.8, impressions: 42, enquiries: 85, cpl: 52.1, cpm: 76.3 },
+        { region: 'west', name: 'West India', spend: 5.1, impressions: 47, enquiries: 92, cpl: 55.7, cpm: 79.8 },
+        { region: 'south', name: 'South India', spend: 4.2, impressions: 38, enquiries: 78, cpl: 53.0, cpm: 77.2 },
+        { region: 'east', name: 'East India', spend: 3.7, impressions: 34, enquiries: 66, cpl: 56.4, cpm: 80.1 }
+      ]
+    };
+    const regionFactors = { all: 1, north: .24, west: .26, south: .23, east: .17 };
+    const inventoryFactors = { all: 1, direct: .50, media: .35, affiliate: .15 };
+    const fmtL = n => `₹ ${n.toFixed(1)}L`;
+    const fmtM = n => `${Math.round(n)}M`;
+    const fmtK = n => `${Math.round(n)}K`;
+    const el = id => document.getElementById(id);
+    const filters = ['dateRange', 'inventoryFilter', 'regionFilter', 'tableRegionFilter'];
+
+    function currentSelection() {
+      return {
+        days: Number(el('dateRange').value),
+        inventory: el('inventoryFilter').value,
+        region: el('regionFilter').value
+      };
+    }
+
+    function render() {
+      const s = currentSelection();
+      const inv = inventoryFactors[s.inventory] ?? 1;
+      const reg = regionFactors[s.region] ?? 1;
+      const dateFactor = s.days / 30;
+      const factor = s.region === 'all' ? inv * dateFactor : reg * (s.inventory === 'all' ? 1 : inv / .5) * dateFactor;
+      const scale = Math.max(.12, factor);
+
+      el('budgetValue').textContent = fmtL(base.budget * (s.region === 'all' ? 1 : reg / .24));
+      el('spendValue').textContent = fmtL(base.spend * scale);
+      el('cpmValue').textContent = `₹ ${(base.cpm * (s.inventory === 'affiliate' ? 1.08 : s.inventory === 'direct' ? .96 : 1) * (s.days === 7 ? 1.03 : s.days === 90 ? .97 : 1)).toFixed(1)}`;
+      el('impressionsValue').textContent = fmtM(base.impressions * scale);
+      el('enquiriesValue').textContent = fmtK(base.enquiries * scale);
+      el('cplValue').textContent = `₹ ${(base.cpl * (s.inventory === 'affiliate' ? 1.12 : s.inventory === 'direct' ? .94 : 1) * (s.region === 'all' ? 1 : 1 + (reg - .24) * .25)).toFixed(1)}`;
+
+      const util = Math.min(96, Math.round(base.utilization * (s.inventory === 'all' ? 1 : s.inventory === 'direct' ? 1.04 : s.inventory === 'media' ? .91 : .78) * (s.days === 7 ? .95 : s.days === 90 ? 1.05 : 1)));
+      el('utilizationValue').textContent = `${util}%`;
+      el('utilizationBar').style.width = `${util}%`;
+
+      let shares = base.source.slice();
+      if (s.inventory !== 'all') shares = shares.map((v, i) => i === ({direct:0, media:1, affiliate:2}[s.inventory]) ? 100 : 0);
+      const colors = ['#7767f7', '#6397fa', '#b5aaff'];
+      let cursor = 0;
+      const parts = shares.map((v, i) => { const start = cursor; cursor += v; return `${colors[i]} ${start}% ${cursor}%`; });
+      el('sourceDonut').style.background = `conic-gradient(${parts.join(',')})`;
+      el('sourceDonut').setAttribute('aria-label', `Direct ${shares[0]} percent, Media ${shares[1]} percent, Affiliate ${shares[2]} percent`);
+      el('sourceLegend').innerHTML = ['Direct','Media','Affiliate'].map((name, i) => `<div class="legend-item"><span class="legend-name"><i class="legend-dot" style="background:${colors[i]}"></i>${name}</span><strong>${shares[i]}%</strong></div>`).join('');
+
+      const rows = base.rows.filter(r => s.region === 'all' || r.region === s.region);
+      const tableFilter = el('tableRegionFilter').value;
+      const visibleRows = rows.filter(r => tableFilter === 'all' || r.region === tableFilter);
+      el('performanceBody').innerHTML = visibleRows.map(r => `<tr data-region="${r.region}"><td>${r.name}</td><td>${fmtL(r.spend * scale / (s.region === 'all' ? 1 : Math.max(reg, .12)))}</td><td>${fmtM(r.impressions * scale / (s.region === 'all' ? 1 : Math.max(reg, .12)))}</td><td>${fmtK(r.enquiries * scale / (s.region === 'all' ? 1 : Math.max(reg, .12)))}</td><td>₹ ${(r.cpl * (s.inventory === 'all' ? 1 : s.inventory === 'affiliate' ? 1.12 : s.inventory === 'direct' ? .94 : 1)).toFixed(1)}</td><td>₹ ${(r.cpm * (s.inventory === 'all' ? 1 : s.inventory === 'affiliate' ? 1.08 : s.inventory === 'direct' ? .96 : 1)).toFixed(1)}</td></tr>`).join('');
+      el('rowCount').textContent = `${visibleRows.length} region${visibleRows.length === 1 ? '' : 's'}`;
+
+      const regionNames = s.region === 'all' ? [
+        ['Maharashtra',28], ['Delhi',22], ['Karnataka',16], ['Tamil Nadu',14]
+      ] : ({north:[['Delhi',44],['Uttar Pradesh',26],['Haryana',18],['Punjab',12]],west:[['Maharashtra',48],['Gujarat',24],['Goa',16],['Rajasthan',12]],south:[['Karnataka',32],['Tamil Nadu',28],['Kerala',22],['Telangana',18]],east:[['West Bengal',38],['Odisha',24],['Bihar',22],['Assam',16]]})[s.region];
+      el('topRegionsBody').innerHTML = regionNames.map(([name, value]) => `<tr><td>${name}</td><td><span class="demand"><span class="mini-bar"><span style="width:${Math.min(100, value / Math.max(...regionNames.map(x=>x[1])) * 100)}%"></span></span>${value}%</span></td></tr>`).join('');
+      el('chartTooltip').textContent = `₹ ${(base.cpm * (s.inventory === 'affiliate' ? 1.08 : s.inventory === 'direct' ? .96 : 1) * (s.days === 7 ? 1.03 : s.days === 90 ? .97 : 1)).toFixed(1)}`;
+    }
+
+    filters.forEach(id => el(id).addEventListener('change', () => {
+      // Keep the top region selector and table selector synchronized when a top-level region is chosen.
+      if (id === 'regionFilter') el('tableRegionFilter').value = el('regionFilter').value;
+      if (id === 'tableRegionFilter') el('regionFilter').value = el('tableRegionFilter').value;
+      render();
+    }));
+
+    function showToast(message) {
+      const toast = el('toast'); toast.textContent = message; toast.classList.add('show');
+      clearTimeout(window.__toastTimer); window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+    document.querySelectorAll('[data-toast]').forEach(btn => btn.addEventListener('click', () => showToast(btn.dataset.toast)));
+
+    el('exportBtn').addEventListener('click', () => {
+      const headers = ['Region','Spend','Impressions','Enquiries','CPL','CPM'];
+      const rows = [...el('performanceBody').querySelectorAll('tr')].map(tr => [...tr.children].map(td => td.textContent.trim()));
+      const csv = [headers, ...rows].map(row => row.map(value => `"${String(value).replaceAll('"','""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = 'cordelia-campaign-region-performance.csv'; a.click(); URL.revokeObjectURL(url);
+      showToast('Region performance CSV exported.');
+    });
+
+    document.querySelectorAll('.nav-item').forEach(item => item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+      item.classList.add('active');
+    }));
+    render();
+  </script>
+</body>
+</html>
